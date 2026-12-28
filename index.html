@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunakku · Carta</title>
+<meta name="description" content="Carta de Sunakku Takeaway Sushi · Español · Català · English · Deutsch">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@600;700&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf8f4; --surface:#fff; --text:#1d1d1b; --muted:#55524d; --line:#e4dfd6;
+    --accent:#c4421a; --green:#2f6b2a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:400 1rem/1.5 "Noto Sans",system-ui,sans-serif}
+  .wrap{max-width:40rem;margin:0 auto;padding:0 1.25rem}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  /* Cabecera */
+  .top{text-align:center;padding:2rem 1.25rem 1.25rem}
+  .marca{display:inline-flex;flex-direction:column;align-items:center;gap:.35rem}
+  .marca-icono{width:3rem;height:3rem;border-radius:50%;border:.45rem solid var(--accent);position:relative}
+  .marca-icono::after{content:"";position:absolute;inset:.35rem;border-radius:50%;background:var(--green)}
+  .marca-nombre{font:700 2rem/1 "Noto Serif",serif;color:var(--accent);letter-spacing:.04em;margin:0}
+  .marca-sub{font-weight:600;font-size:.8rem;letter-spacing:.2em;color:var(--green);text-transform:uppercase}
+
+  /* Selector de idioma */
+  .idiomas{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem}
+  .idiomas button{min-width:3.25rem;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--line);background:var(--surface);
+    border-radius:999px;font:600 .9rem "Noto Sans",sans-serif;color:var(--text);cursor:pointer}
+  .idiomas button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:#fff}
+
+  /* Navegación de secciones */
+  .nav{position:sticky;top:0;z-index:10;background:rgba(250,248,244,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .nav ul{display:flex;gap:.5rem;overflow-x:auto;list-style:none;margin:0 auto;max-width:40rem;padding:.75rem 1.25rem;scrollbar-width:none}
+  .nav ul::-webkit-scrollbar{display:none}
+  .nav a{display:block;white-space:nowrap;padding:.45rem .95rem;border-radius:999px;background:var(--surface);
+    border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:.9rem;font-weight:600}
+  .nav a:hover{border-color:var(--accent);color:var(--accent)}
+  /* Ordenador con ratón: los tags se reparten en varias líneas y no hace falta deslizar */
+  @media (min-width:48rem) and (hover:hover) and (pointer:fine){
+    .nav ul{flex-wrap:wrap;justify-content:center;overflow:visible;max-width:60rem}
+  }
+
+  /* Secciones y platos */
+  section{padding:2rem 0 .5rem;scroll-margin-top:4.5rem}
+  h2{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:0;padding-bottom:.5rem;
+    border-bottom:2px solid var(--text);font:700 1.3rem/1.25 "Noto Serif",serif;text-transform:uppercase;letter-spacing:.05em}
+  .sec-precio{color:var(--accent);white-space:nowrap;font-size:1.15rem}
+  .nota{margin:.6rem 0 0;color:var(--muted);font-size:.9rem}
+  .platos{list-style:none;margin:0;padding:0}
+  .plato{padding:.85rem 0;border-bottom:1px solid var(--line)}
+  .plato-fila{display:flex;align-items:baseline;gap:.75rem}
+  .plato-nombre{flex:1;font-weight:600}
+  .precio{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .desc{margin:.2rem 0 0;color:var(--muted);font-size:.9rem}
+
+  .pie{padding:2rem 0 3rem;color:var(--muted);font-size:.85rem;text-align:center}
+  .pie p{margin:.25rem 0}
+  .cargando{padding:3rem 0;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="marca">
+    <span class="marca-icono" aria-hidden="true"></span>
+    <h1 class="marca-nombre">SUNAKKU</h1>
+    <span class="marca-sub">Takeaway Sushi</span>
+  </div>
+  <div class="idiomas" id="idiomas" role="group" aria-label="Idioma"></div>
+</header>
+
+<nav class="nav" id="nav" aria-label="Secciones"><ul id="nav-lista"></ul></nav>
+
+<main class="wrap" id="carta"><p class="cargando" id="cargando">Cargando la carta…</p></main>
+
+<footer class="wrap pie">
+  <p id="txt-alergias"></p>
+  <p id="txt-precios"></p>
+</footer>
+
+<!--
+  DATOS DE EJEMPLO
+  Se usan solo si CONFIG.csvUrl está vacío o si la hoja de Google no responde.
+  Es el mismo contenido que carta.csv.
+-->
+<script type="text/csv" id="datos-ejemplo">
+tipo,nombre_es,nombre_ca,nombre_en,nombre_de,desc_es,desc_ca,desc_en,desc_de,precio,disponible
+seccion,Menú mediodía,Menú de migdia,Lunch menu,Mittagsmenü,"Entrante, sushi (10 piezas) y bebida","Entrant, sushi (10 peces) i beguda","Starter, sushi (10 pieces) and a drink","Vorspeise, Sushi (10 Stück) und ein Getränk",18.6,
+plato,1. Entrante a elegir,1. Entrant a triar,1. Starter of your choice,1. Vorspeise nach Wahl,"Edamame, ensalada wakame, gyoza de pollo (3 u) o sopa miso","Edamame, amanida wakame, gyoza de pollastre (3 u) o sopa de miso","Edamame, wakame salad, chicken gyoza (3 pcs) or miso soup","Edamame, Wakame-Salat, Hähnchen-Gyoza (3 Stk.) oder Misosuppe",,
+plato,2. Sushi (10 piezas),2. Sushi (10 peces),2. Sushi (10 pieces),2. Sushi (10 Stück),"Surimi roll (4), Salmón roll (4) y nigiri (2)","Surimi roll (4), Salmón roll (4) i nigiri (2)","Surimi roll (4), Salmón roll (4) and nigiri (2)","Surimi Roll (4), Salmón Roll (4) und Nigiri (2)",,
+plato,3. Bebida,3. Beguda,3. Drink,3. Getränk,,,,,,
+seccion,Entrantes,Entrants,Starters,Vorspeisen,,,,,,
+plato,Edamame,,,,,,,,4.5,
+plato,Ensalada wakame,Amanida wakame,Wakame salad,Wakame-Salat,,,,,4.5,
+plato,Ensalada Sunakku,Amanida Sunakku,Sunakku salad,Sunakku-Salat,,,,,7.8,
+plato,Gyoza de langostino (4 u),Gyoza de llagostí (4 u),Prawn gyoza (4 pcs),Garnelen-Gyoza (4 Stk.),,,,,6,
+plato,Gyoza de pollo (4 u),Gyoza de pollastre (4 u),Chicken gyoza (4 pcs),Hähnchen-Gyoza (4 Stk.),,,,,5,
+plato,Gyoza de verdura (4 u),Gyoza de verdura (4 u),Vegetable gyoza (4 pcs),Gemüse-Gyoza (4 Stk.),,,,,5,
+plato,Takoyaki (4 u),Takoyaki (4 u),Takoyaki (4 pcs),Takoyaki (4 Stk.),,,,,6.5,
+plato,Sopa miso,Sopa de miso,Miso soup,Misosuppe,,,,,4.5,
+seccion,Hosomaki,,,,6 piezas por ración,6 peces per ració,6 pieces per serving,6 Stück pro Portion,,
+plato,Pepino,Cogombre,Cucumber,Gurke,,,,,4.8,
+plato,Surimi,,,,,,,,4.8,
+plato,Aguacate,Alvocat,Avocado,Avocado,,,,,5,
+plato,Salmón,Salmó,Salmon,Lachs,,,,,6,
+plato,Atún,Tonyina,Tuna,Thunfisch,,,,,7,
+seccion,Nigiri,,,,2 unidades por ración,2 unitats per ració,2 pieces per serving,2 Stück pro Portion,,
+plato,Langostino,Llagostí,Prawn,Garnele,,,,,4,
+plato,Salmón,Salmó,Salmon,Lachs,,,,,4.8,
+plato,Salmón flambeado,Salmó flamejat,Flamed salmon,Flambierter Lachs,,,,,5,
+plato,Atún,Tonyina,Tuna,Thunfisch,,,,,6,
+plato,Anguila,Anguila,Eel,Aal,,,,,6,
+plato,Mixto (6 u),Mixt (6 u),Mixed (6 pcs),Gemischt (6 Stk.),,,,,14,
+seccion,Temaki,,,,,,,,,
+plato,Vegetal,Vegetal,Vegetable,Vegetarisch,,,,,5.5,
+plato,Salmón,Salmó,Salmon,Lachs,,,,,7,
+plato,Atún,Tonyina,Tuna,Thunfisch,,,,,8,
+plato,Anguila,Anguila,Eel,Aal,,,,,8,
+seccion,Sashimi,,,,4 piezas por ración. Solo disponible con reserva previa.,4 peces per ració. Només disponible amb reserva prèvia.,4 pieces per serving. Only available when booked in advance.,4 Stück pro Portion. Nur auf Vorbestellung.,,
+plato,Salmón,Salmó,Salmon,Lachs,,,,,7,
+plato,Hotate (vieira) (3 u),Hotate (vieira) (3 u),Hotate (scallop) (3 pcs),Hotate (Jakobsmuschel) (3 Stk.),,,,,7.5,
+plato,Atún,Tonyina,Tuna,Thunfisch,,,,,9,
+plato,Mixto (6 u),Mixt (6 u),Mixed (6 pcs),Gemischt (6 Stk.),,,,,13,
+seccion,Uramaki y maki,Uramaki i maki,Uramaki & maki,Uramaki & Maki,8 piezas por ración,8 peces per ració,8 pieces per serving,8 Stück pro Portion,,
+plato,Surimi roll 1,,,,"Surimi, pepino, aguacate, salsa picante","Surimi, cogombre, alvocat, salsa picant","Surimi, cucumber, avocado, spicy sauce","Surimi, Gurke, Avocado, scharfe Soße",10,
+plato,Surimi roll 2,,,,"Surimi, queso crema, aguacate","Surimi, formatge cremós, alvocat","Surimi, cream cheese, avocado","Surimi, Frischkäse, Avocado",10,
+plato,Maki vegetal,Maki vegetal,Vegetable maki,Gemüse-Maki,"Wakame, zanahoria, pepino, aguacate","Wakame, pastanaga, cogombre, alvocat","Wakame, carrot, cucumber, avocado","Wakame, Karotte, Gurke, Avocado",11,
+plato,Chicken roll,,,,"Pollo rebozado, aguacate, salsa de mostaza y miel","Pollastre arrebossat, alvocat, salsa de mostassa i mel","Breaded chicken, avocado, honey mustard sauce","Paniertes Hähnchen, Avocado, Honig-Senf-Soße",11.5,
+plato,Salmón roll 1,,,,"Salmón, pepino, aguacate","Salmó, cogombre, alvocat","Salmon, cucumber, avocado","Lachs, Gurke, Avocado",12,
+plato,Salmón roll 2,,,,"Salmón, queso crema, aguacate","Salmó, formatge cremós, alvocat","Salmon, cream cheese, avocado","Lachs, Frischkäse, Avocado",12,
+plato,Futo maki,,,,"Salmón, surimi, pepino, aguacate, salsa picante","Salmó, surimi, cogombre, alvocat, salsa picant","Salmon, surimi, cucumber, avocado, spicy sauce","Lachs, Surimi, Gurke, Avocado, scharfe Soße",12.5,
+plato,Salmón picante,Salmó picant,Spicy salmon,Scharfer Lachs,"Salmón, aguacate, pepino, salsa picante","Salmó, alvocat, cogombre, salsa picant","Salmon, avocado, cucumber, spicy sauce","Lachs, Avocado, Gurke, scharfe Soße",12.5,
+plato,Atún picante,Tonyina picant,Spicy tuna,Scharfer Thunfisch,"Atún, aguacate, pepino, salsa picante","Tonyina, alvocat, cogombre, salsa picant","Tuna, avocado, cucumber, spicy sauce","Thunfisch, Avocado, Gurke, scharfe Soße",13.5,
+plato,Salmón a la parrilla (flambeado),Salmó a la graella (flamejat),Grilled salmon (flamed),Gegrillter Lachs (flambiert),"Salmón, pepino, aguacate, salsa teriyaki","Salmó, cogombre, alvocat, salsa teriyaki","Salmon, cucumber, avocado, teriyaki sauce","Lachs, Gurke, Avocado, Teriyaki-Soße",13.5,
+plato,Ebi tempura roll,,,,"Langostino en tempura, aguacate, salsa picante","Llagostí en tempura, alvocat, salsa picant","Prawn tempura, avocado, spicy sauce","Garnele in Tempura, Avocado, scharfe Soße",13.5,
+plato,Rainbow roll,,,,"Salmón, pepino, aguacate","Salmó, cogombre, alvocat","Salmon, cucumber, avocado","Lachs, Gurke, Avocado",14,
+plato,Unagi roll (anguila),Unagi roll (anguila),Unagi roll (eel),Unagi Roll (Aal),"Anguila, pepino, aguacate, queso crema, salsa unagi","Anguila, cogombre, alvocat, formatge cremós, salsa unagi","Eel, cucumber, avocado, cream cheese, unagi sauce","Aal, Gurke, Avocado, Frischkäse, Unagi-Soße",14,
+seccion,Sushi mixto,Sushi mixt,Mixed sushi,Gemischtes Sushi,Entre paréntesis: número de piezas,Entre parèntesis: nombre de peces,In brackets: number of pieces,In Klammern: Stückzahl,,
+plato,Mixto 10,,,,"Surimi roll 1 (4), Salmón roll 2 (4), nigiri de langostino (1), nigiri de salmón (1)","Surimi roll 1 (4), Salmón roll 2 (4), nigiri de llagostí (1), nigiri de salmó (1)","Surimi roll 1 (4), Salmón roll 2 (4), prawn nigiri (1), salmon nigiri (1)","Surimi Roll 1 (4), Salmón Roll 2 (4), Garnelen-Nigiri (1), Lachs-Nigiri (1)",15.4,
+plato,Mixto 14,,,,"Surimi roll 1 (4), Salmón roll 2 (4), hosomaki de aguacate (3), hosomaki de salmón (3)","Surimi roll 1 (4), Salmón roll 2 (4), hosomaki d'alvocat (3), hosomaki de salmó (3)","Surimi roll 1 (4), Salmón roll 2 (4), avocado hosomaki (3), salmon hosomaki (3)","Surimi Roll 1 (4), Salmón Roll 2 (4), Avocado-Hosomaki (3), Lachs-Hosomaki (3)",16.5,
+plato,Mixto 26,,,,"Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), salmón picante (4), atún picante (4), nigiri de langostino (2)","Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), salmó picant (4), tonyina picant (4), nigiri de llagostí (2)","Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), spicy salmon (4), spicy tuna (4), prawn nigiri (2)","Surimi Roll 1 (4), Surimi Roll 2 (4), Salmón Roll 1 (4), Salmón Roll 2 (4), scharfer Lachs (4), scharfer Thunfisch (4), Garnelen-Nigiri (2)",39,
+plato,Mixto 36,,,,"Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), salmón picante (4), atún picante (4), hosomaki de aguacate (6), hosomaki de salmón (6)","Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), salmó picant (4), tonyina picant (4), hosomaki d'alvocat (6), hosomaki de salmó (6)","Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), spicy salmon (4), spicy tuna (4), avocado hosomaki (6), salmon hosomaki (6)","Surimi Roll 1 (4), Surimi Roll 2 (4), Salmón Roll 1 (4), Salmón Roll 2 (4), scharfer Lachs (4), scharfer Thunfisch (4), Avocado-Hosomaki (6), Lachs-Hosomaki (6)",46,
+plato,Mixto 42,,,,"Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), salmón picante (4), atún picante (4), hosomaki de aguacate (6), hosomaki de salmón (6), nigiri de langostino (3), nigiri de salmón (3)","Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), salmó picant (4), tonyina picant (4), hosomaki d'alvocat (6), hosomaki de salmó (6), nigiri de llagostí (3), nigiri de salmó (3)","Surimi roll 1 (4), Surimi roll 2 (4), Salmón roll 1 (4), Salmón roll 2 (4), spicy salmon (4), spicy tuna (4), avocado hosomaki (6), salmon hosomaki (6), prawn nigiri (3), salmon nigiri (3)","Surimi Roll 1 (4), Surimi Roll 2 (4), Salmón Roll 1 (4), Salmón Roll 2 (4), scharfer Lachs (4), scharfer Thunfisch (4), Avocado-Hosomaki (6), Lachs-Hosomaki (6), Garnelen-Nigiri (3), Lachs-Nigiri (3)",59.2,
+seccion,Poke,Poke,Poke bowls,Poke Bowls,,,,,,
+plato,Vegetal,Vegetal,Vegetable,Vegetarisch,"Wakame, zanahoria, pepino, aguacate, edamame","Wakame, pastanaga, cogombre, alvocat, edamame","Wakame, carrot, cucumber, avocado, edamame","Wakame, Karotte, Gurke, Avocado, Edamame",12,
+plato,Pollo,Pollastre,Chicken,Hähnchen,"Pollo teriyaki, wakame, pepino, aguacate, edamame","Pollastre teriyaki, wakame, cogombre, alvocat, edamame","Teriyaki chicken, wakame, cucumber, avocado, edamame","Teriyaki-Hähnchen, Wakame, Gurke, Avocado, Edamame",14,
+plato,Salmón,Salmó,Salmon,Lachs,"Salmón, wakame, pepino, aguacate, edamame","Salmó, wakame, cogombre, alvocat, edamame","Salmon, wakame, cucumber, avocado, edamame","Lachs, Wakame, Gurke, Avocado, Edamame",16,
+plato,Atún,Tonyina,Tuna,Thunfisch,"Atún picante, wakame, pepino, aguacate, edamame","Tonyina picant, wakame, cogombre, alvocat, edamame","Spicy tuna, wakame, cucumber, avocado, edamame","Scharfer Thunfisch, Wakame, Gurke, Avocado, Edamame",18,
+plato,Mixto (salmón y atún),Mixt (salmó i tonyina),Mixed (salmon & tuna),Gemischt (Lachs & Thunfisch),"Salmón, atún picante, wakame, pepino, aguacate, edamame","Salmó, tonyina picant, wakame, cogombre, alvocat, edamame","Salmon, spicy tuna, wakame, cucumber, avocado, edamame","Lachs, scharfer Thunfisch, Wakame, Gurke, Avocado, Edamame",17,
+seccion,Bebidas,Begudes,Drinks,Getränke,,,,,,
+plato,Agua,Aigua,Water,Wasser,,,,,1.8,
+plato,Agua con gas,Aigua amb gas,Sparkling water,Sprudelwasser,,,,,1.8,
+plato,Coca-Cola,,,,,,,,2.2,
+plato,Nestea / Sprite,,,,,,,,2.2,
+plato,Cerveza Kirin 330 ml,Cervesa Kirin 330 ml,Kirin beer 330 ml,Kirin Bier 330 ml,,,,,3.5,
+plato,Cerveza Asahi 330 ml,Cervesa Asahi 330 ml,Asahi beer 330 ml,Asahi Bier 330 ml,,,,,3.5,
+plato,Cerveza Sapporo 330 ml,Cervesa Sapporo 330 ml,Sapporo beer 330 ml,Sapporo Bier 330 ml,,,,,3.5,
+plato,Vino blanco 750 ml,Vi blanc 750 ml,White wine 750 ml,Weißwein 750 ml,,,,,8,
+seccion,Postres,Postres,Desserts,Desserts,,,,,,
+plato,Dorayaki,,,,,,,,3.8,
+plato,Mochi (2 u),Mochi (2 u),Mochi (2 pcs),Mochi (2 Stk.),,,,,4,
+</script>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — lo único que hace falta tocar
+   ============================================================ */
+const CONFIG = {
+  // Enlace CSV de Google Sheets: Archivo → Compartir → Publicar en la web → Hoja 1 → CSV.
+  // Si se deja vacío, la página usa los datos de ejemplo de arriba.
+  csvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRA9o27k0e_niqj8ryg6rOzHO30q5DIiEt2nH6uuKgm5R0ETMk-USQ6Cw9CpDFqWao0eirFtICwRjAL/pub?gid=1213281476&single=true&output=csv',
+  idiomas: { es: 'Español', ca: 'Català', en: 'English', de: 'Deutsch' },
+  locales: { es: 'es-ES', ca: 'ca-ES', en: 'en-GB', de: 'de-DE' },
+  porDefecto: 'es'
+};
+
+/* Textos fijos de la interfaz en cada idioma */
+const TEXTOS = {
+  es: { titulo: 'Carta', idioma: 'Idioma', secciones: 'Secciones', cargando: 'Cargando la carta…',
+        alergias: '¿Alergias o intolerancias? Pregúntanos antes de pedir.', precios: 'Precios en euros.' },
+  ca: { titulo: 'Carta', idioma: 'Idioma', secciones: 'Seccions', cargando: 'Carregant la carta…',
+        alergias: 'Al·lèrgies o intoleràncies? Pregunta’ns abans de demanar.', precios: 'Preus en euros.' },
+  en: { titulo: 'Menu', idioma: 'Language', secciones: 'Sections', cargando: 'Loading the menu…',
+        alergias: 'Allergies or intolerances? Ask us before ordering.', precios: 'Prices in euros.' },
+  de: { titulo: 'Speisekarte', idioma: 'Sprache', secciones: 'Bereiche', cargando: 'Speisekarte wird geladen…',
+        alergias: 'Allergien oder Unverträglichkeiten? Fragen Sie uns vor der Bestellung.', precios: 'Preise in Euro.' }
+};
+
+let filas = [];
+let idioma = elegirIdioma();
+
+/* Orden de prioridad: ?lang= en el enlace → idioma elegido antes → idioma del móvil → castellano */
+function elegirIdioma() {
+  const p = new URLSearchParams(location.search).get('lang');
+  if (p && CONFIG.idiomas[p]) return p;
+  try { const g = localStorage.getItem('carta-idioma'); if (g && CONFIG.idiomas[g]) return g; } catch (e) {}
+  for (const l of (navigator.languages || [navigator.language || ''])) {
+    const c = String(l).slice(0, 2).toLowerCase();
+    if (CONFIG.idiomas[c]) return c;
+  }
+  return CONFIG.porDefecto;
+}
+
+/* Lector de CSV que respeta comillas (las descripciones llevan comas) */
+function parseCSV(texto) {
+  const filas = []; let fila = [], campo = '', comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else comillas = false; }
+      else campo += c;
+    } else if (c === '"') comillas = true;
+    else if (c === ',') { fila.push(campo); campo = ''; }
+    else if (c === '\n') { fila.push(campo); filas.push(fila); fila = []; campo = ''; }
+    else if (c !== '\r') campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+
+function aObjetos(tabla) {
+  const cab = (tabla.shift() || []).map(h => h.trim().toLowerCase());
+  return tabla.map(f => Object.fromEntries(cab.map((h, i) => [h, (f[i] || '').trim()])));
+}
+
+/* Texto en el idioma activo; si falta la traducción, usa el castellano */
+const txt = (f, campo) => f[campo + '_' + idioma] || f[campo + '_' + CONFIG.porDefecto] || '';
+
+function precio(v) {
+  if (!v) return '';
+  const n = parseFloat(String(v).replace(/\s|€/g, '').replace(',', '.'));
+  if (isNaN(n)) return v;
+  return new Intl.NumberFormat(CONFIG.locales[idioma], { style: 'currency', currency: 'EUR' }).format(n);
+}
+
+const noDisponible = f => ['no', 'n', '0', 'false', 'agotado'].includes((f.disponible || '').toLowerCase());
+
+function el(tag, clase, texto) {
+  const e = document.createElement(tag);
+  if (clase) e.className = clase;
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+
+function pintarIdiomas() {
+  const caja = document.getElementById('idiomas');
+  caja.replaceChildren();
+  for (const [codigo, nombre] of Object.entries(CONFIG.idiomas)) {
+    const b = el('button', null, codigo.toUpperCase());
+    b.type = 'button';
+    b.lang = codigo;
+    b.title = nombre;
+    b.setAttribute('aria-label', nombre);
+    b.setAttribute('aria-pressed', codigo === idioma);
+    b.addEventListener('click', () => cambiarIdioma(codigo));
+    caja.append(b);
+  }
+}
+
+function cambiarIdioma(codigo) {
+  idioma = codigo;
+  try { localStorage.setItem('carta-idioma', codigo); } catch (e) {}
+  const url = new URL(location.href); url.searchParams.set('lang', codigo);
+  history.replaceState(null, '', url);
+  pintar();
+}
+
+function pintar() {
+  const T = TEXTOS[idioma] || TEXTOS[CONFIG.porDefecto];
+  document.documentElement.lang = idioma;
+  document.title = 'Sunakku · ' + T.titulo;
+  document.getElementById('idiomas').setAttribute('aria-label', T.idioma);
+  document.getElementById('nav').setAttribute('aria-label', T.secciones);
+  document.getElementById('txt-alergias').textContent = T.alergias;
+  document.getElementById('txt-precios').textContent = T.precios;
+  pintarIdiomas();
+
+  const carta = document.getElementById('carta');
+  const nav = document.getElementById('nav-lista');
+  carta.replaceChildren(); nav.replaceChildren();
+
+  let lista = null, ocultar = false, n = 0;
+  for (const f of filas) {
+    const tipo = (f.tipo || '').toLowerCase();
+    if (tipo === 'seccion' || tipo === 'sección') {
+      ocultar = noDisponible(f);
+      if (ocultar) continue;
+      const id = 's' + (++n);
+      const sec = el('section'); sec.id = id; sec.setAttribute('aria-labelledby', id + '-t');
+      const h = el('h2'); h.id = id + '-t';
+      h.append(el('span', null, txt(f, 'nombre')));
+      if (f.precio) h.append(el('span', 'sec-precio', precio(f.precio)));
+      sec.append(h);
+      const nota = txt(f, 'desc');
+      if (nota) sec.append(el('p', 'nota', nota));
+      lista = el('ul', 'platos');
+      sec.append(lista); carta.append(sec);
+      const li = el('li'), a = el('a', null, txt(f, 'nombre'));
+      a.href = '#' + id; li.append(a); nav.append(li);
+    } else if (tipo === 'plato' && lista && !ocultar && !noDisponible(f)) {
+      const li = el('li', 'plato'), fila = el('div', 'plato-fila');
+      fila.append(el('span', 'plato-nombre', txt(f, 'nombre')));
+      if (f.precio) fila.append(el('span', 'precio', precio(f.precio)));
+      li.append(fila);
+      const d = txt(f, 'desc');
+      if (d) li.append(el('p', 'desc', d));
+      lista.append(li);
+    }
+  }
+}
+
+async function cargar() {
+  document.getElementById('cargando').textContent = (TEXTOS[idioma] || TEXTOS.es).cargando;
+  let texto = document.getElementById('datos-ejemplo').textContent;
+  if (CONFIG.csvUrl) {
+    try {
+      const sep = CONFIG.csvUrl.includes('?') ? '&' : '?';
+      const r = await fetch(CONFIG.csvUrl + sep + 't=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      texto = await r.text();
+    } catch (e) {
+      console.warn('No se pudo cargar la hoja de Google; se muestran los datos de ejemplo.', e);
+    }
+  }
+  filas = aObjetos(parseCSV(texto.trim()));
+  pintar();
+}
+
+/* Pantallas medianas con ratón: la rueda mueve los tags hacia los lados */
+const navLista = document.getElementById('nav-lista');
+navLista.addEventListener('wheel', e => {
+  const desborda = navLista.scrollWidth > navLista.clientWidth;
+  if (desborda && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    navLista.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }
+}, { passive: false });
+
+cargar();
+</script>
+</body>
+</html>
